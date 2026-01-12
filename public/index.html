@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Platform</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; max-width: 700px; margin: 0 auto; padding: 20px; background: #fafafa; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        form { display: flex; flex-direction: column; gap: 10px; }
+        input, textarea { padding: 12px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .post { border-left: 4px solid #007bff; padding: 10px 15px; background: #fff; margin-bottom: 10px; }
+        .delete-btn { background: #dc3545; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Create New Post</h2>
+        <form id="blogForm">
+            <input type="text" id="title" placeholder="Title" required>
+            <textarea id="body" placeholder="Content" rows="3" required></textarea>
+            <input type="text" id="author" placeholder="Author (optional)">
+            <button type="submit">Post to Blog</button>
+        </form>
+    </div>
+    <div id="blogContainer"></div>
+
+    <script>
+        async function fetchBlogs() {
+            const res = await fetch('/blogs');
+            const data = await res.json();
+            document.getElementById('blogContainer').innerHTML = data.map(p => `
+                <div class="card">
+                    <h3>${p.title}</h3>
+                    <p>${p.body}</p>
+                    <small>By ${p.author} | ${new Date(p.createdAt).toLocaleDateString()}</small><br>
+                    <button class="delete-btn" onclick="deleteBlog('${p._id}')">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('blogForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const postData = {
+                title: document.getElementById('title').value,
+                body: document.getElementById('body').value,
+                author: document.getElementById('author').value || undefined
+            };
+            await fetch('/blogs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postData)
+            });
+            e.target.reset();
+            fetchBlogs();
+        };
+
+        async function deleteBlog(id) {
+            await fetch(`/blogs/${id}`, { method: 'DELETE' });
+            fetchBlogs();
+        }
+
+        fetchBlogs();
+    </script>
+</body>
+</html>
